@@ -49,3 +49,17 @@ Tambahkan di sini keputusan lain yang Anda ambil: rumus denda progresif, perubah
 - Alasan: Method abstract tidak punya isi, sehingga tidak bisa dipanggil lewat `super`.
 - Dampak ke kode: `Aset.dendaDasar`, `Aset.hitungDenda`, serta `hitungDenda` di Ruang, Laptop, dan AlatLab.
 - Tes yang membuktikan: `Minggu05AbstraksiTest.java`
+
+## A-04: DIAJUKAN tidak dihitung dalam kuota
+- Pertanyaan: Apakah peminjaman berstatus DIAJUKAN ikut dihitung dalam kuota laptop?
+- Keputusan: Tidak. Kuota hanya menghitung peminjaman laptop berstatus DISETUJUI atau DIPINJAM milik peminjam yang sama.
+- Alasan: Pengajuan yang masih DIAJUKAN belum tentu disetujui, jadi peminjam belum benar-benar memegang laptop tersebut. Keputusan ini juga mengikuti aturan pasti nomor 5 di `docs/aturan-bisnis.md` yang menyebut status aktif hanya DISETUJUI atau DIPINJAM.
+- Dampak ke kode: `JadwalPeminjaman.ajukan(Peminjaman)`.
+- Tes yang membuktikan: `mahasiswa/KeputusanMinggu09Test.java`, method `diajukanTidakDihitungKuota`.
+
+## A-05: DITOLAK dan DIBATALKAN masih menempati jadwal
+- Pertanyaan: Apakah peminjaman berstatus DITOLAK atau DIBATALKAN masih menempati jadwal aset?
+- Keputusan: Ya. Keduanya tetap tersimpan di jadwal dan tetap dianggap bentrok bila waktunya tumpang tindih dengan pengajuan baru pada aset yang sama.
+- Alasan: Saya memilih agar pengecekan bentrok tetap memakai satu aturan yang sama untuk semua data di jadwal. Dengan begitu, hasil `bentrok()` dan `ajukan()` tidak berbeda, dan riwayat pengajuan yang sudah final tidak hilang dari daftar. Pengecualian status hanya saya pakai untuk perhitungan kuota laptop, bukan untuk pengecekan jadwal.
+- Dampak ke kode: `JadwalPeminjaman.bentrok(Peminjaman)` dan `JadwalPeminjaman.ajukan(Peminjaman)`.
+- Tes yang membuktikan: `mahasiswa/KeputusanMinggu09Test.java`, method `ditolakMasihMenempatiJadwal` dan `dibatalkanMasihMenempatiJadwal`.
