@@ -63,3 +63,17 @@ Tambahkan di sini keputusan lain yang Anda ambil: rumus denda progresif, perubah
 - Alasan: Saya memilih agar pengecekan bentrok tetap memakai satu aturan yang sama untuk semua data di jadwal. Dengan begitu, hasil `bentrok()` dan `ajukan()` tidak berbeda, dan riwayat pengajuan yang sudah final tidak hilang dari daftar. Pengecualian status hanya saya pakai untuk perhitungan kuota laptop, bukan untuk pengecekan jadwal.
 - Dampak ke kode: `JadwalPeminjaman.bentrok(Peminjaman)` dan `JadwalPeminjaman.ajukan(Peminjaman)`.
 - Tes yang membuktikan: `mahasiswa/KeputusanMinggu09Test.java`, method `ditolakMasihMenempatiJadwal` dan `dibatalkanMasihMenempatiJadwal`.
+
+## A-06: Pembuatan aset dipusatkan di AsetFactory
+- Pertanyaan: Bagaimana memastikan pembuatan `Ruang`, `Laptop`, dan `AlatLab` konsisten dan tidak tersebar di banyak tempat?
+- Keputusan: Semua pembuatan aset lewat `AsetFactory.buat(JenisAset, String, String, String...)`. Jenis aset menentukan atribut yang wajib: RUANG memakai kapasitas, LAPTOP memakai spesifikasi dan nomor inventaris, sedangkan ALAT_LAB memakai laboratorium dan tingkat risiko. Jumlah atribut yang salah, angka yang tidak valid, atau jenis null ditolak dengan `IllegalArgumentException`. Validasi isi seperti kapasitas harus lebih dari nol tetap berada di konstruktor masing-masing kelas.
+- Alasan: Kalau pembuatan objek tersebar, aturan atribut bisa berbeda di tiap tempat dan lebih mudah lolos dari pemeriksaan. Dengan satu pintu, kesalahan masukan bisa ditolak lebih awal dan pesannya konsisten. Validasi isi tidak saya pindahkan ke factory supaya aturannya tidak ditulis dua kali dan tetap dekat dengan kelas yang memilikinya.
+- Dampak ke kode: `factory/AsetFactory.buat(JenisAset, String, String, String...)`.
+- Tes yang membuktikan: `KeputusanMinggu10Test.java`; `Minggu10PatternTest.java`.
+
+## A-07: Strategi denda diberikan lewat konstruktor
+- Pertanyaan: Bagaimana `LayananDenda` bisa memakai rumus denda yang berbeda tanpa diubah?
+- Keputusan: `AturanDenda` disimpan di field final dan diberikan lewat konstruktor. Konstruktor menolak `null` dengan `IllegalArgumentException`. Method `hitung` hanya meneruskan aset dan jumlah hari terlambat ke strategi yang dipakai.
+- Alasan: Dengan cara ini `LayananDenda` tidak terikat pada satu rumus. Kalau ada aturan baru, cukup menambah implementasi `AturanDenda` lain tanpa mengubah kelas layanan. Penyuntikan lewat konstruktor juga memudahkan tes memakai strategi palsu untuk memastikan hasilnya benar-benar berasal dari strategi yang diberikan.
+- Dampak ke kode: `denda/LayananDenda` dan `kontrak/AturanDenda`.
+- Tes yang membuktikan: `KeputusanMinggu10Test.java`; `Minggu10PatternTest.java`.
