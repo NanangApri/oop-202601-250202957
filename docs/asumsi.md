@@ -77,3 +77,10 @@ Tambahkan di sini keputusan lain yang Anda ambil: rumus denda progresif, perubah
 - Alasan: Dengan cara ini `LayananDenda` tidak terikat pada satu rumus. Kalau ada aturan baru, cukup menambah implementasi `AturanDenda` lain tanpa mengubah kelas layanan. Penyuntikan lewat konstruktor juga memudahkan tes memakai strategi palsu untuk memastikan hasilnya benar-benar berasal dari strategi yang diberikan.
 - Dampak ke kode: `denda/LayananDenda` dan `kontrak/AturanDenda`.
 - Tes yang membuktikan: `KeputusanMinggu10Test.java`; `Minggu10PatternTest.java`.
+
+## A-08: Hierarki aset dipetakan ke satu tabel
+- Pertanyaan: Bagaimana cara memetakan `Ruang`, `Laptop`, dan `AlatLab` ke dalam database tanpa mengubah skema?
+- Keputusan: Semua jenis aset disimpan di satu tabel `aset` dengan kolom `jenis` sebagai pembeda. Kolom bersama seperti `kode`, `nama`, `status`, dan `kondisi` dipakai oleh semua jenis, sedangkan kolom khusus (`kapasitas`, `spesifikasi`, `nomor_inventaris`, `laboratorium`, `tingkat_risiko`) diisi hanya untuk jenis yang memakainya dan diisi `NULL` untuk jenis lain.
+- Alasan: Skema dari dosen sudah mendukung cara ini, jadi tidak perlu menambah tabel baru. Saat membaca baris, nilai `jenis` dipakai untuk memanggil `AsetFactory.buat`, lalu status dan kondisi dipulihkan dari kolomnya. Dengan begitu pembuatan objek tetap lewat satu pintu dan aturan minggu 10 tetap terpakai.
+- Dampak ke kode: `JdbcAsetDAO.simpan`, `JdbcAsetDAO.perbarui`, dan `JdbcAsetDAO.petakan`.
+- Tes yang membuktikan: `Minggu11DaoTest.java`, method `simpanLaluCariRuang`, `simpanLaluCariLaptop`, dan `semuaMengembalikanSemuaAset`.
