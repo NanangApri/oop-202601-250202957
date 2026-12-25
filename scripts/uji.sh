@@ -9,6 +9,20 @@ if ! [[ "$MINGGU" =~ ^[0-9]+$ ]] || [ "$MINGGU" -lt 1 ]; then
   exit 2
 fi
 
+if [ -f .env ]; then
+  while IFS= read -r line || [ -n "$line" ]; do
+    line="${line%$'\r'}"
+    case "$line" in
+      ''|'#'*) continue ;;
+    esac
+    key="${line%%=*}"
+    value="${line#*=}"
+    if [ -z "${!key:-}" ]; then
+      export "$key=$value"
+    fi
+  done < .env
+fi
+
 GROUPS_EXPR=""
 for i in $(seq 1 "$MINGGU"); do
   GROUPS_EXPR="${GROUPS_EXPR:+$GROUPS_EXPR | }week$i"

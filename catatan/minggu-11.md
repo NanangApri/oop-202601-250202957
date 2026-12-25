@@ -7,7 +7,7 @@
 
 ## Yang saya kerjakan
 
-Saya melengkapi `JdbcAsetDAO` dan `JdbcPeminjamanDAO` supaya data aset dan peminjaman bisa disimpan ke PostgreSQL lalu dibaca kembali. Semua query saya tulis dengan `PreparedStatement` dan parameter `?`, lalu koneksi, statement, dan result set syaa tutup memakai try-with-resources. Kalau terjadi `SQLException`, galatnya saya bungkus menjadi `DataAksesException` dengan pesan yang menyebut kode atau id terkait. Untuk mengubah baris database menjadi objek aset, saya memakai `AsetFactory.buat`, lalu status dan kondisinya dipulihkan lewat setter. Saya juga mengisi berkas `.env` di lokal dan menjalankan PostgreSQL lewat Docker Compose untuk menguji kesepuluh tes `Minggu11DaoTest`, kemudian keputusan saya tentang cara memetakan hierarki aset ke satu tabel saya, saya catat di `docs/asumsi.md`, Setelah semua selesai saya jalankan `.\scripts\uji.ps1 11` kemudian saya mencaatat semua ynag saya lakukan di minggu ini di `catatan/minggu-11`.
+Saya melengkapi `JdbcAsetDAO` dan `JdbcPeminjamanDAO` supaya data aset dan peminjaman bisa disimpan ke PostgreSQL lalu dibaca kembali,untuk Semua query saya tulis dengan `PreparedStatement` dan parameter `?`, lalu koneksi, statement, dan result set syaa tutup memakai try-with-resources. Kalau terjadi `SQLException`, galatnya saya bungkus menjadi `DataAksesException` dengan pesan yang menyebut kode atau id terkait,untuk mengubah baris database menjadi objek aset, saya memakai `AsetFactory.buat`, lalu status dan kondisinya dipulihkan lewat setter. Saya juga mengisi berkas `.env` di lokal dan menjalankan PostgreSQL lewat Docker Compose untuk menguji kesepuluh tes `Minggu11DaoTest`, sselain itu, saya juga memperbarui `scripts/uji.ps1` dan `scripts/uji.sh` agar membaca `.env` secara otomatis kalau variabel lingkungannya belum ada, sehingga tes `Minggu11DaoTest` tidak lagi ter-skip saat dijalankan dari terminal baru,lalu saaya juga mengubah `docker-compose.yml` supaya port host mengikuti `DB_PORT` dengan bawaan 5432, lalu di `.env` lokal saya isi `DB_PORT=5433` dan `DB_URL` dengan port 5433 karena port 5432 di laptop saya sudah dipakai PostgreSQL lain, kemudian keputusan saya tentang cara memetakan hierarki aset ke satu tabel saya, saya catat di `docs/asumsi.md`, Setelah semua selesai saya jalankan `.\scripts\uji.ps1 11` kemudian saya mencaatat semua ynag saya lakukan di minggu ini di `catatan/minggu-11`.
 
 ## Keputusan desain
 
@@ -19,7 +19,7 @@ Untuk peminjaman, saya memilih query `JOIN` antara tabel `peminjaman` dan `pemin
 
 Bagian yang sempat membuat saya bingung adalah menentukan kolom mana saja yang harus diisi untuk tiap jenis aset. Awalnya saya sempat berpikir cukup mengisi kolom yang dipakai saja, tetapi PreparedStatement tetap perlu menyebut semua kolom agar jumlah placeholder cocok dengan urutan nilainya. Akhirnya saya buat satu method bantu untuk mengisi kolom jenis berdasarkan `instanceof`, lalu memakai `setNull` dengan tipe `INTEGER` atau `VARCHAR` untuk kolom yang tidak terpakai. Method itu dipakai di `simpan` dan `perbarui` dengan posisi parameter awal yang berbeda.
 
-Kendala lain ada di lingkungan lokal. Di laptop saya sudah ada PostgreSQL lain yang memakai port 5432, sehingga koneksi ke `localhost:5432` malah masuk ke database itu dan diminta kata sandinya berbeda. Untuk verifikasi, saya menjalankan container PostgreSQL sementara di port 5433 dengan skema dan seed yang sama, tanpa mengubah `docker-compose.yml` maupun kode. Setelah itu kesepuluh tes DAO berjalan dan semuanya lulus, termasuk tes masukan berbahaya `"X'; DROP TABLE aset;--"` yang tersimpan apa adanya dan tes kode ganda yang menghasilkan `DataAksesException`.
+Kendala lain ada di lingkungan lokal. Di laptop saya sudah ada PostgreSQL lain yang memakai port 5432, sehingga koneksi ke `localhost:5432` malah masuk ke database itu dan diminta kata sandi berbeda. Selain itu, kalau skrip uji dijalankan dari terminal baru tanpa mengatur variabel lingkungan, `Minggu11DaoTest` akan dilewati semua. Saya memperbaiki `scripts/uji.ps1` dan `scripts/uji.sh` agar membaca `.env` otomatis bila variabelnya belum ada, lalu membuat port host di `docker-compose.yml` mengikuti `DB_PORT` dengan bawaan 5432. Di `.env` lokal saya isi `DB_PORT=5433` dan `DB_URL` port 5433 supaya tidak bentrok, tanpa mengubah skema maupun tes. Setelah itu `.\scripts\uji.ps1 -Minggu 11` menjalankan kesepuluh tes DAO dengan `Skipped: 0`, termasuk tes masukan berbahaya `"X'; DROP TABLE aset;--"` yang tersimpan apa adanya dan tes kode ganda yang menghasilkan `DataAksesException`.
 
 ## Kuis
 ---
@@ -51,7 +51,7 @@ Kendala lain ada di lingkungan lokal. Di laptop saya sudah ada PostgreSQL lain y
 PS C:\Users\LENOVO LOQ\oop-202601-250202957> .\scripts\uji.ps1 11
 Menjalankan tes minggu 1 sampai 11  (groups: week1 | week2 | week3 | week4 | week5 | week6 | week7 | week8 | week9 | week10 | week11)
 [INFO] Scanning for projects...
-[INFO] Loaded 24930 auto-discovered prefixes for remote repository central (prefixes-central.txt)
+[INFO] Loaded 25052 auto-discovered prefixes for remote repository central (prefixes-central.txt)
 [INFO] --------------------------------------------------------------------------------------------------------------------------
 [INFO] Reactor Build Order:
 [INFO] 
@@ -90,43 +90,42 @@ Menjalankan tes minggu 1 sampai 11  (groups: week1 | week2 | week3 | week4 | wee
 [INFO]  T E S T S
 [INFO] -------------------------------------------------------
 [INFO] Running id.ac.upb.asetpinjam.mahasiswa.BatasBentrokTest
-[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.146 s -- in id.ac.upb.asetpinjam.mahasiswa.BatasBentrokTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.151 s -- in id.ac.upb.asetpinjam.mahasiswa.BatasBentrokTest
 [INFO] Running id.ac.upb.asetpinjam.mahasiswa.KeputusanMinggu09Test
-[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.039 s -- in id.ac.upb.asetpinjam.mahasiswa.KeputusanMinggu09Test
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.043 s -- in id.ac.upb.asetpinjam.mahasiswa.KeputusanMinggu09Test
 [INFO] Running id.ac.upb.asetpinjam.mahasiswa.KeputusanMinggu10Test
-[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.076 s -- in id.ac.upb.asetpinjam.mahasiswa.KeputusanMinggu10Test
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.084 s -- in id.ac.upb.asetpinjam.mahasiswa.KeputusanMinggu10Test
 [INFO] Running id.ac.upb.asetpinjam.Minggu01Test
-[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.027 s -- in id.ac.upb.asetpinjam.Minggu01Test
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.021 s -- in id.ac.upb.asetpinjam.Minggu01Test
 [INFO] Running id.ac.upb.asetpinjam.Minggu02AsetTest
 [INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.028 s -- in id.ac.upb.asetpinjam.Minggu02AsetTest
 [INFO] Running id.ac.upb.asetpinjam.Minggu03HierarkiTest
-[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.034 s -- in id.ac.upb.asetpinjam.Minggu03HierarkiTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.029 s -- in id.ac.upb.asetpinjam.Minggu03HierarkiTest
 [INFO] Running id.ac.upb.asetpinjam.Minggu04PolimorfismeTest
-[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.023 s -- in id.ac.upb.asetpinjam.Minggu04PolimorfismeTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.025 s -- in id.ac.upb.asetpinjam.Minggu04PolimorfismeTest
 [INFO] Running id.ac.upb.asetpinjam.Minggu05AbstraksiTest
 [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s -- in id.ac.upb.asetpinjam.Minggu05AbstraksiTest
 [INFO] Running id.ac.upb.asetpinjam.Minggu06DokumenTest
-[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.030 s -- in id.ac.upb.asetpinjam.Minggu06DokumenTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.025 s -- in id.ac.upb.asetpinjam.Minggu06DokumenTest
 [INFO] Running id.ac.upb.asetpinjam.Minggu07JadwalTest
-[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.029 s -- in id.ac.upb.asetpinjam.Minggu07JadwalTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.033 s -- in id.ac.upb.asetpinjam.Minggu07JadwalTest
 [INFO] Running id.ac.upb.asetpinjam.Minggu09ExceptionTest
-[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.046 s -- in id.ac.upb.asetpinjam.Minggu09ExceptionTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.034 s -- in id.ac.upb.asetpinjam.Minggu09ExceptionTest
 [INFO] Running id.ac.upb.asetpinjam.Minggu10PatternTest
-[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.027 s -- in id.ac.upb.asetpinjam.Minggu10PatternTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.024 s -- in id.ac.upb.asetpinjam.Minggu10PatternTest
 [INFO] Running id.ac.upb.asetpinjam.Minggu11DaoTest
-[WARNING] Tests run: 10, Failures: 0, Errors: 0, Skipped: 10, Time elapsed: 0.004 s -- in id.ac.upb.asetpinjam.Minggu11DaoTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.457 s -- in id.ac.upb.asetpinjam.Minggu11DaoTest
 [INFO] 
 [INFO] Results:
 [INFO] 
-[INFO] Tests run: 87, Failures: 0, Errors: 0, Skipped: 10
+[INFO] Tests run: 87, Failures: 0, Errors: 0, Skipped: 0
 [INFO] 
 [INFO] 
 [INFO] -----------------------------------------------< id.ac.upb:asetpinjam-api >-----------------------------------------------
 [INFO] Building Aset-Pinjam API (minggu 12-15) 0.1.0                                                                        [3/3]
 [INFO]   from api\pom.xml
 [INFO] ---------------------------------------------------------[ jar ]----------------------------------------------------------
-[WARNING] Could not transfer metadata /.meta/prefixes.txt from/to spring-milestones (https://repo.spring.io/milestone): No such host is known (repo.spring.io)
-[WARNING] 1 problem was encountered while building the effective model for 'org.springdoc:springdoc-openapi-starter-webmvc-ui:jar:2.8.9' during dependency collection step for project (use -X to see details)
+[WARNING] 1 problem was encountered while building the effective model for 'org.springdoc:springdoc-openapi-starter-webmvc-ui:jar:2.8.9' during dependencycollection step for project (use -X to see details)
 [WARNING] 1 problem was encountered while building the effective model for 'org.springdoc:springdoc-openapi-starter-webmvc-api:jar:2.8.9' during dependency collection step for project (use -X to see details)
 [WARNING] 1 problem was encountered while building the effective model for 'org.springdoc:springdoc-openapi-starter-common:jar:2.8.9' during dependency collection step for project (use -X to see details)
 [INFO] 
@@ -157,14 +156,14 @@ Menjalankan tes minggu 1 sampai 11  (groups: week1 | week2 | week3 | week4 | wee
 [INFO] --------------------------------------------------------------------------------------------------------------------------
 [INFO] Reactor Summary for Aset-Pinjam (OOP 202601) 0.1.0:
 [INFO] 
-[INFO] Aset-Pinjam (OOP 202601) ............................................................................. SUCCESS [  0.060 s]
-[INFO] Aset-Pinjam Core (minggu 1-11) ....................................................................... SUCCESS [  4.813 s]
-[INFO] Aset-Pinjam API (minggu 12-15) ....................................................................... SUCCESS [  2.694 s]
+[INFO] Aset-Pinjam (OOP 202601) ............................................................................. SUCCESS [  0.040 s]
+[INFO] Aset-Pinjam Core (minggu 1-11) ....................................................................... SUCCESS [  6.336 s]
+[INFO] Aset-Pinjam API (minggu 12-15) ....................................................................... SUCCESS [  2.289 s]
 [INFO] --------------------------------------------------------------------------------------------------------------------------
 [INFO] BUILD SUCCESS
 [INFO] --------------------------------------------------------------------------------------------------------------------------
-[INFO] Total time:  9.474 s
-[INFO] Finished at: 2026-12-17T21:21:16+07:00
+[INFO] Total time:  10.535 s
+[INFO] Finished at: 2026-12-25T10:24:39+07:00
 [INFO] --------------------------------------------------------------------------------------------------------------------------
-PS C:\Users\LENOVO LOQ\oop-202601-250202957> 
+PS C:\Users\LENOVO LOQ\oop-202601-250202957>  
 ```
