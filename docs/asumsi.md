@@ -84,3 +84,10 @@ Tambahkan di sini keputusan lain yang Anda ambil: rumus denda progresif, perubah
 - Alasan: Skema dari dosen sudah mendukung cara ini, jadi tidak perlu menambah tabel baru. Saat membaca baris, nilai `jenis` dipakai untuk memanggil `AsetFactory.buat`, lalu status dan kondisi dipulihkan dari kolomnya. Dengan begitu pembuatan objek tetap lewat satu pintu dan aturan minggu 10 tetap terpakai.
 - Dampak ke kode: `JdbcAsetDAO.simpan`, `JdbcAsetDAO.perbarui`, dan `JdbcAsetDAO.petakan`.
 - Tes yang membuktikan: `Minggu11DaoTest.java`, method `simpanLaluCariRuang`, `simpanLaluCariLaptop`, dan `semuaMengembalikanSemuaAset`.
+
+## A-09: Atribut null saat memetakan AsetRequest di AsetService
+- Pertanyaan: Bagaimana menangani atribut `AsetRequest` yang bernilai null ketika dipetakan ke `AsetFactory.buat`?
+- Keputusan: `AsetService` memilih daftar atribut sesuai `jenis` lewat method bantu `atribut`. Atribut yang tidak dipakai oleh jenis tersebut diabaikan. Untuk `RUANG`, nilai `kapasitas` yang null ditolak lebih dulu dengan `IllegalArgumentException` yang jelas. Untuk `LAPTOP` dan `ALAT_LAB`, atribut yang diperlukan diteruskan apa adanya ke `AsetFactory.buat`, lalu nilai null atau kosong ditolak oleh factory atau konstruktor `Laptop` dan `AlatLab` dengan `IllegalArgumentException`.
+- Alasan: Aturan validasi tetap terpusat di factory dan kelas model sehingga tidak ditulis dua kali. Pengecekan khusus kapasitas diperlukan karena `AsetFactory` mengubah kapasitas dari String menjadi angka; kalau null diteruskan begitu saja, pesannya bergantung pada kegagalan konversi. Dengan pengecekan awal, kesalahan langsung terbaca sebagai kapasitas yang belum diisi.
+- Dampak ke kode: `AsetService.buat` dan `AsetService.atribut`.
+- Tes yang membuktikan: `Minggu12AsetApiTest.java` (kontrak endpoint); penolakan masukan tidak valid lewat jalur 400 diuji pada `Minggu13LanjutanApiTest.java`, method `aturanDomainYangDilanggarMenjadi400`.
