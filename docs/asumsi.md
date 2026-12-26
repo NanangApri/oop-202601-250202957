@@ -91,3 +91,10 @@ Tambahkan di sini keputusan lain yang Anda ambil: rumus denda progresif, perubah
 - Alasan: Aturan validasi tetap terpusat di factory dan kelas model sehingga tidak ditulis dua kali. Pengecekan khusus kapasitas diperlukan karena `AsetFactory` mengubah kapasitas dari String menjadi angka; kalau null diteruskan begitu saja, pesannya bergantung pada kegagalan konversi. Dengan pengecekan awal, kesalahan langsung terbaca sebagai kapasitas yang belum diisi.
 - Dampak ke kode: `AsetService.buat` dan `AsetService.atribut`.
 - Tes yang membuktikan: `Minggu12AsetApiTest.java` (kontrak endpoint); penolakan masukan tidak valid lewat jalur 400 diuji pada `Minggu13LanjutanApiTest.java`, method `aturanDomainYangDilanggarMenjadi400`.
+
+## A-10: Anotasi validasi untuk atribut yang bergantung pada jenis
+- Pertanyaan: Anotasi validasi Jakarta mana yang dipakai untuk `kapasitas`, `spesifikasi`, `nomorInventaris`, `laboratorium`, dan `tingkatRisiko`?
+- Keputusan: Hanya `jenis` yang diberi `@NotNull`, sedangkan `kode` dan `nama` diberi `@NotBlank`. Atribut khusus jenis tidak diberi `@NotNull` atau `@Positive` di level field. Pemeriksaan atribut tersebut tetap diserahkan ke `AsetFactory.buat(...)` dan konstruktor model, termasuk aturan kapasitas harus lebih dari nol.
+- Alasan: Setiap jenis hanya memakai sebagian atribut. Kalau semua atribut diberi `@NotNull`, permintaan `RUANG` yang tidak menyertakan `laboratorium` ikut ditolak padahal field itu tidak relevan. Anotasi `@Positive` pada `kapasitas` juga akan mengubah pelanggaran aturan domain menjadi error validasi per field, padahal aturan domain diminta menghasilkan `400` dengan `pesan`. Dengan cara ini validasi bentuk tetap di DTO dan validasi makna tetap terpusat di domain.
+- Dampak ke kode: `AsetRequest`, `AsetController.buat` (memakai `@Valid`), `AsetService.atribut`, `AsetFactory.buat`.
+- Tes yang membuktikan: `Minggu13LanjutanApiTest.java`, method `kodeKosongDitolakDenganPesanPerField`, `jenisKosongDitolakDenganPesanPerField`, dan `aturanDomainYangDilanggarMenjadi400`.
