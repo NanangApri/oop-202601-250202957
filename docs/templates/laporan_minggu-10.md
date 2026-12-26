@@ -131,6 +131,8 @@ Menjalankan tes minggu 1 sampai 10  (groups: week1 | week2 | week3 | week4 | wee
 PS C:\Users\LENOVO LOQ\oop-202601-250202957> 
 ```
 
+Tautan Commit: https://github.com/NanangApri/oop-202601-250202957/commit/e4c40a9
+
 ## 4. Keputusan dan asumsi
 
 Keputusan yang paling relevan pada minggu ini saya catat sebagai A-06 dan A-07 di `docs/asumsi.md`. A-06 memusatkan pembuatan aset di `AsetFactory.buat`: atribut harus sesuai jenis (RUANG: kapasitas; LAPTOP: spesifikasi dan nomor inventaris; ALAT_LAB: laboratorium dan tingkat risiko), dan jumlah atribut yang salah, angka yang tidak valid, atau jenis null harus ditolak dengan `IllegalArgumentException`. A-07 menetapkan bahwa `LayananDenda` menerima `AturanDenda` lewat konstruktor, menyimpannya di field final, dan menolak strategi null. Keputusan lain di `docs/asumsi.md` tetap menjadi acuan pengujian pendukung, bukan fokus utama minggu ini.
