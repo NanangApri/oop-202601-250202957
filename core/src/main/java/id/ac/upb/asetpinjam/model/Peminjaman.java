@@ -15,6 +15,9 @@ public class Peminjaman {
     private final LocalDateTime mulai;
     private final LocalDateTime selesai;
     private StatusPeminjaman status = StatusPeminjaman.DIAJUKAN;
+    private LocalDateTime tanggalKembali;
+    private long denda;
+    private Kondisi kondisiKembali;
 
     public Peminjaman(String id, Peminjam peminjam, Aset aset, LocalDateTime mulai, LocalDateTime selesai) {
         if (id == null || id.isBlank() || peminjam == null || aset == null || mulai == null || selesai == null) {
@@ -57,6 +60,25 @@ public class Peminjaman {
     /** Dipakai DAO saat memuat data dari database. Tidak memvalidasi perpindahan. */
     public void setStatusDariPenyimpanan(StatusPeminjaman status) {
         this.status = status;
+    }
+
+    public LocalDateTime getTanggalKembali() {
+        return tanggalKembali;
+    }
+
+    public long getDenda() {
+        return denda;
+    }
+
+    public Kondisi getKondisiKembali() {
+        return kondisiKembali;
+    }
+
+    /** Dipakai saat pengembalian dan saat memuat data pengembalian dari database. */
+    public void catatPengembalian(LocalDateTime tanggalKembali, long denda, Kondisi kondisiKembali) {
+        this.tanggalKembali = tanggalKembali;
+        this.denda = denda;
+        this.kondisiKembali = kondisiKembali;
     }
 
     /**

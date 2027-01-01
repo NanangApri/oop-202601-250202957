@@ -89,6 +89,9 @@ classDiagram
             -LocalDateTime mulai
             -LocalDateTime selesai
             -StatusPeminjaman status
+            -LocalDateTime tanggalKembali
+            -long denda
+            -Kondisi kondisiKembali
             +Peminjaman(id: String, peminjam: Peminjam, aset: Aset, mulai: LocalDateTime, selesai: LocalDateTime)
             +getId() String
             +getPeminjam() Peminjam
@@ -96,6 +99,10 @@ classDiagram
             +getMulai() LocalDateTime
             +getSelesai() LocalDateTime
             +getStatus() StatusPeminjaman
+            +getTanggalKembali() LocalDateTime
+            +getDenda() long
+            +getKondisiKembali() Kondisi
+            +catatPengembalian(tanggalKembali: LocalDateTime, denda: long, kondisiKembali: Kondisi) void
             +setStatusDariPenyimpanan(status: StatusPeminjaman) void
             +ubahStatus(baru: StatusPeminjaman) void
         }
@@ -211,6 +218,9 @@ classDiagram
             +JdbcPeminjamanDAO(sumberKoneksi: Supplier~Connection~, asetDao: AsetDAO)
             +simpan(peminjaman: Peminjaman) void
             +cariById(id: String) Optional~Peminjaman~
+            +semua() List~Peminjaman~
+            +cariPeminjamById(id: String) Optional~Peminjam~
+            +catatPengembalian(id: String, status: StatusPeminjaman, tanggalKembali: LocalDateTime, denda: long, kondisiKembali: Kondisi) boolean
             +perbaruiStatus(id: String, status: StatusPeminjaman) boolean
         }
         class Koneksi {
@@ -235,6 +245,196 @@ classDiagram
         }
         class StatusTidakSahException {
             +StatusTidakSahException()
+        }
+    }
+
+    namespace id.ac.upb.asetpinjam.api.aset {
+        class AsetRepository {
+            <<interface>>
+            +simpan(aset: Aset) void
+            +cariByKode(kode: String) Optional~Aset~
+            +semua() List~Aset~
+            +hapus(kode: String) boolean
+            +perbarui(aset: Aset) void
+        }
+        class InMemoryAsetRepository {
+            +simpan(aset: Aset) void
+            +cariByKode(kode: String) Optional~Aset~
+            +semua() List~Aset~
+            +hapus(kode: String) boolean
+        }
+        class JdbcAsetRepository {
+            -JdbcAsetDAO asetDao
+            +simpan(aset: Aset) void
+            +cariByKode(kode: String) Optional~Aset~
+            +semua() List~Aset~
+            +hapus(kode: String) boolean
+            +perbarui(aset: Aset) void
+        }
+        class AsetService {
+            -AsetRepository repository
+            +buat(permintaan: AsetRequest) AsetResponse
+            +cari(kode: String) AsetResponse
+            +semua() List~AsetResponse~
+            +semuaHalaman(halaman: int, ukuran: int) Halaman~AsetResponse~
+            +hapus(kode: String) void
+            +perbarui(kode: String, permintaan: Perubahan) AsetResponse
+            +cariBerdasarkanNama(kata: String, jenis: JenisAset) List~AsetResponse~
+        }
+        class Perubahan {
+            <<record, nested in AsetService>>
+            +String nama
+            +StatusAset status
+            +Kondisi kondisi
+        }
+        class AsetController {
+            -AsetService service
+            +buat(permintaan: AsetRequest) ResponseEntity
+            +semua() List~AsetResponse~
+            +halaman(halaman: int, ukuran: int) Halaman~AsetResponse~
+            +cariBerdasarkanNama(kata: String, jenis: JenisAset) List~AsetResponse~
+            +cari(kode: String) AsetResponse
+            +perbarui(kode: String, permintaan: Perubahan) AsetResponse
+            +ubahSebagian(kode: String, permintaan: Perubahan) AsetResponse
+            +hapus(kode: String) ResponseEntity
+        }
+        class AsetRequest {
+            <<record>>
+        }
+        class AsetResponse {
+            <<record>>
+        }
+    }
+
+    namespace id.ac.upb.asetpinjam.api.peminjaman {
+        class PeminjamanRepository {
+            <<interface>>
+            +simpan(peminjaman: Peminjaman) void
+            +cariById(id: String) Optional~Peminjaman~
+            +semua() List~Peminjaman~
+            +perbaruiStatus(id: String, status: StatusPeminjaman) void
+            +perbaruiPengembalian(peminjaman: Peminjaman) void
+            +cariPeminjam(id: String) Optional~Peminjam~
+        }
+        class InMemoryPeminjamanRepository {
+            +simpan(peminjaman: Peminjaman) void
+            +cariById(id: String) Optional~Peminjaman~
+            +semua() List~Peminjaman~
+            +perbaruiStatus(id: String, status: StatusPeminjaman) void
+            +perbaruiPengembalian(peminjaman: Peminjaman) void
+            +cariPeminjam(id: String) Optional~Peminjam~
+        }
+        class JdbcPeminjamanRepository {
+            -JdbcPeminjamanDAO peminjamanDao
+            +simpan(peminjaman: Peminjaman) void
+            +cariById(id: String) Optional~Peminjaman~
+            +semua() List~Peminjaman~
+            +perbaruiStatus(id: String, status: StatusPeminjaman) void
+            +perbaruiPengembalian(peminjaman: Peminjaman) void
+            +cariPeminjam(id: String) Optional~Peminjam~
+        }
+        class PeminjamanService {
+            -PeminjamanRepository peminjamanRepository
+            -AsetRepository asetRepository
+            -LayananDenda layananDenda
+            +PeminjamanService(peminjamanRepository: PeminjamanRepository, asetRepository: AsetRepository, aturanDenda: String)
+            +ajukan(permintaan: AjukanRequest) Response
+            +setujui(id: String) Response
+            +tolak(id: String) Response
+            +batalkan(id: String) Response
+            +pinjam(id: String) Response
+            +kembalikan(id: String, permintaan: KembalikanRequest) Response
+            +cari(id: String) Response
+            +semua(status: String, asetKode: String, peminjamId: String) List~Response~
+            +laporanPeriode(dari: LocalDateTime, sampai: LocalDateTime) LaporanPeriode
+            +hitungHariTerlambat(batasSelesai: LocalDateTime, dikembalikan: LocalDateTime) int$
+        }
+        class AjukanRequest {
+            <<record, nested in PeminjamanService>>
+            +String id
+            +String peminjamId
+            +String asetKode
+            +LocalDateTime mulai
+            +LocalDateTime selesai
+        }
+        class KembalikanRequest {
+            <<record, nested in PeminjamanService>>
+            +LocalDateTime tanggalKembali
+            +Kondisi kondisi
+        }
+        class Response {
+            <<record, nested in PeminjamanService>>
+            +String id
+            +String peminjamId
+            +String peminjamNama
+            +String asetKode
+            +LocalDateTime mulai
+            +LocalDateTime selesai
+            +StatusPeminjaman status
+            +LocalDateTime tanggalKembali
+            +Kondisi kondisiKembali
+            +int hariTerlambat
+            +long denda
+        }
+        class LaporanPeriode {
+            <<record, nested in PeminjamanService>>
+            +LocalDateTime dari
+            +LocalDateTime sampai
+            +long total
+            +Map~String, Long~ perStatus
+            +Map~String, Long~ perJenis
+            +long totalDenda
+        }
+        class PeminjamanController {
+            -PeminjamanService service
+            +ajukan(permintaan: AjukanRequest) ResponseEntity
+            +semua(status: String, asetKode: String, peminjamId: String) List~Response~
+            +cari(id: String) Response
+            +setujui(id: String) Response
+            +tolak(id: String) Response
+            +batalkan(id: String) Response
+            +pinjam(id: String) Response
+            +kembalikan(id: String, permintaan: KembalikanRequest) Response
+        }
+    }
+
+    namespace id.ac.upb.asetpinjam.api.laporan {
+        class LaporanController {
+            -AsetRepository repository
+            -PeminjamanService peminjamanService
+            +asetPerJenis() Map~String, Long~
+            +peminjamanPeriode(dari: LocalDateTime, sampai: LocalDateTime) LaporanPeriode
+        }
+    }
+
+    namespace id.ac.upb.asetpinjam.api.error {
+        class GlobalExceptionHandler {
+            +asetTidakDitemukan(e: AsetTidakDitemukanException) ResponseEntity
+            +peminjamanTidakDitemukan(e: NoSuchElementException) ResponseEntity
+            +konflikPeminjaman(e: RuntimeException) ResponseEntity
+            +statusTidakSah(e: StatusTidakSahException) ResponseEntity
+            +aturanDilanggar(e: IllegalArgumentException) ResponseEntity
+            +dataAksesGagal(e: DataAksesException) ResponseEntity
+            +parameterTidakValid(e: MethodArgumentTypeMismatchException) ResponseEntity
+            +validasiGagal(e: MethodArgumentNotValidException) ResponseEntity
+            +jsonTidakValid(e: HttpMessageNotReadableException) ResponseEntity
+        }
+        class KesalahanApi {
+            <<record>>
+            +int status
+            +String pesan
+            +Map~String, String~ kesalahan
+        }
+    }
+
+    namespace id.ac.upb.asetpinjam.api.web {
+        class Halaman {
+            <<record>>
+            +List~T~ isi
+            +int halaman
+            +int ukuran
+            +long total
+            +dari(semua: List~T~, halaman: int, ukuran: int) Halaman$
         }
     }
 
@@ -268,3 +468,40 @@ classDiagram
     KuotaHabisException --|> AsetPinjamException : extends
     PeminjamanBentrokException --|> AsetPinjamException : extends
     StatusTidakSahException --|> AsetPinjamException : extends
+
+    InMemoryAsetRepository ..|> AsetRepository : implements
+    JdbcAsetRepository ..|> AsetRepository : implements
+    JdbcAsetRepository ..> JdbcAsetDAO : membungkus
+    AsetController --> AsetService : memanggil
+    AsetService --> AsetRepository : memakai
+    AsetService ..> AsetRequest : memetakan
+    AsetService ..> Perubahan : memetakan
+    AsetService ..> AsetResponse : mengembalikan
+    AsetService ..> Halaman : membungkus
+    AsetService ..> AsetFactory : membuat aset
+    AsetService ..> KatalogAset : mencari
+
+    InMemoryPeminjamanRepository ..|> PeminjamanRepository : implements
+    JdbcPeminjamanRepository ..|> PeminjamanRepository : implements
+    JdbcPeminjamanRepository ..> JdbcPeminjamanDAO : membungkus
+    PeminjamanController --> PeminjamanService : memanggil
+    PeminjamanService --> PeminjamanRepository : memakai
+    PeminjamanService --> AsetRepository : memakai
+    PeminjamanService ..> AjukanRequest : memetakan
+    PeminjamanService ..> KembalikanRequest : memetakan
+    PeminjamanService ..> Response : mengembalikan
+    PeminjamanService ..> LaporanPeriode : mengembalikan
+    PeminjamanService ..> JadwalPeminjaman : memeriksa bentrok/kuota
+    PeminjamanService ..> LayananDenda : menghitung denda
+    PeminjamanService ..> Varian : membaca batas/kuota
+    PeminjamanService ..> Peminjaman : mengubah status
+    PeminjamanService ..> AturanDenda : memilih strategi denda
+
+    LaporanController --> AsetRepository : memakai
+    LaporanController --> PeminjamanService : memanggil laporan periode
+
+    GlobalExceptionHandler ..> KesalahanApi : membentuk
+    GlobalExceptionHandler ..> NoSuchElementException : menangani 404
+    GlobalExceptionHandler ..> AsetPinjamException : menangani
+    GlobalExceptionHandler ..> DataAksesException : menangani
+    PeminjamanController ..> KesalahanApi : error via handler

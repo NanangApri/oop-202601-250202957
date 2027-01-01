@@ -15,4 +15,12 @@ public interface AsetRepository {
 
     /** True jika ada yang terhapus. */
     boolean hapus(String kode);
+
+    /** Memperbarui data aset yang sudah ada. Implementasi bawaan memakai hapus lalu simpan. */
+    default void perbarui(Aset aset) {
+        if (!hapus(aset.getKode())) {
+            throw new IllegalArgumentException("Aset dengan kode " + aset.getKode() + " tidak ditemukan");
+        }
+        simpan(aset);
+    }
 }

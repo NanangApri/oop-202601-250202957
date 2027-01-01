@@ -1,14 +1,17 @@
 package id.ac.upb.asetpinjam.api.aset;
 
 import id.ac.upb.asetpinjam.api.web.Halaman;
+import id.ac.upb.asetpinjam.model.JenisAset;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -50,9 +53,26 @@ public class AsetController {
         return service.semuaHalaman(halaman, ukuran);
     }
 
+    @GetMapping("/cari")
+    public List<AsetResponse> cariBerdasarkanNama(
+            @RequestParam(defaultValue = "") String kata,
+            @RequestParam(required = false) JenisAset jenis) {
+        return service.cariBerdasarkanNama(kata, jenis);
+    }
+
     @GetMapping("/{kode}")
     public AsetResponse cari(@PathVariable String kode) {
         return service.cari(kode);
+    }
+
+    @PutMapping("/{kode}")
+    public AsetResponse perbarui(@PathVariable String kode, @RequestBody AsetService.Perubahan permintaan) {
+        return service.perbarui(kode, permintaan);
+    }
+
+    @PatchMapping("/{kode}")
+    public AsetResponse ubahSebagian(@PathVariable String kode, @RequestBody AsetService.Perubahan permintaan) {
+        return service.perbarui(kode, permintaan);
     }
 
     @DeleteMapping("/{kode}")

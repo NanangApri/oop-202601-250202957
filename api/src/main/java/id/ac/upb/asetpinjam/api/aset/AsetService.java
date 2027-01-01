@@ -2,7 +2,11 @@ package id.ac.upb.asetpinjam.api.aset;
 
 import id.ac.upb.asetpinjam.api.web.Halaman;
 import id.ac.upb.asetpinjam.factory.AsetFactory;
+import id.ac.upb.asetpinjam.katalog.KatalogAset;
 import id.ac.upb.asetpinjam.model.Aset;
+import id.ac.upb.asetpinjam.model.JenisAset;
+import id.ac.upb.asetpinjam.model.Kondisi;
+import id.ac.upb.asetpinjam.model.StatusAset;
 import java.util.List;
 import org.springframework.stereotype.Service;
 
@@ -60,6 +64,43 @@ public class AsetService {
         if (!repository.hapus(kode)) {
             throw new AsetTidakDitemukanException(kode);
         }
+    }
+
+    /** Mengubah nama/status/kondisi aset tanpa mengubah kode dan jenisnya. */
+    public AsetResponse perbarui(String kode, Perubahan permintaan) {
+        if (permintaan == null || (permintaan.nama() == null
+                && permintaan.status() == null
+                && permintaan.kondisi() == null)) {
+            throw new IllegalArgumentException("minimal satu field yang akan diubah harus diisi");
+        }
+        Aset aset = repository.cariByKode(kode)
+                .orElseThrow(() -> new AsetTidakDitemukanException(kode));
+        if (permintaan.nama() != null) {
+            aset.setNama(permintaan.nama());
+        }
+        if (permintaan.status() != null) {
+            aset.setStatus(permintaan.status());
+        }
+        if (permintaan.kondisi() != null) {
+            aset.setKondisi(permintaan.kondisi());
+        }
+        repository.perbarui(aset);
+        return AsetResponse.dari(aset);
+    }
+
+    /** Mencari aset berdasarkan potongan nama, opsional disaring menurut jenis. */
+    public List<AsetResponse> cariBerdasarkanNama(String kata, JenisAset jenis) {
+        String kunci = kata == null ? "" : kata;
+        KatalogAset katalog = new KatalogAset();
+        for (Aset aset : repository.semua()) {
+            katalog.tambah(aset);
+        }
+        List<Aset> hasil = jenis == null ? katalog.cari(kunci) : katalog.cari(kunci, jenis);
+        return hasil.stream().map(AsetResponse::dari).toList();
+    }
+
+    /** Perubahan sebagian aset pada PUT/PATCH; minimal satu field harus diisi. */
+    public record Perubahan(String nama, StatusAset status, Kondisi kondisi) {
     }
 
     private String[] atribut(AsetRequest permintaan) {

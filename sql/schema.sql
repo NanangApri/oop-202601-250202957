@@ -18,11 +18,19 @@ CREATE TABLE IF NOT EXISTS peminjam (
 );
 
 CREATE TABLE IF NOT EXISTS peminjaman (
-    id           VARCHAR(40) PRIMARY KEY,
-    peminjam_id  VARCHAR(30) NOT NULL REFERENCES peminjam (id),
-    aset_kode    VARCHAR(30) NOT NULL REFERENCES aset (kode),
-    mulai        TIMESTAMP   NOT NULL,
-    selesai      TIMESTAMP   NOT NULL,
-    status       VARCHAR(20) NOT NULL DEFAULT 'DIAJUKAN',
+    id               VARCHAR(40) PRIMARY KEY,
+    peminjam_id      VARCHAR(30) NOT NULL REFERENCES peminjam (id),
+    aset_kode        VARCHAR(30) NOT NULL REFERENCES aset (kode),
+    mulai            TIMESTAMP   NOT NULL,
+    selesai          TIMESTAMP   NOT NULL,
+    status           VARCHAR(20) NOT NULL DEFAULT 'DIAJUKAN',
+    tanggal_kembali  TIMESTAMP,
+    denda            BIGINT      NOT NULL DEFAULT 0,
+    kondisi_kembali  VARCHAR(20),
     CHECK (selesai > mulai)
 );
+
+-- Menjaga database yang dibuat sebelum minggu 14 tetap memiliki kolom pengembalian.
+ALTER TABLE peminjaman ADD COLUMN IF NOT EXISTS tanggal_kembali TIMESTAMP;
+ALTER TABLE peminjaman ADD COLUMN IF NOT EXISTS denda BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE peminjaman ADD COLUMN IF NOT EXISTS kondisi_kembali VARCHAR(20);

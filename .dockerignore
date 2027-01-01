@@ -1,0 +1,10 @@
+target/
+**/target/
+.git/
+.gitignore
+.github/
+.env
+*.md
+docs/
+catatan/
+*.log

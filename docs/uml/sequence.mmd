@@ -1,24 +1,142 @@
 sequenceDiagram
     autonumber
-    actor P as Peminjam
-    participant J as jadwal:JadwalPeminjaman
-    participant B as baru:Peminjaman
-    participant L as peminjaman lama:Peminjaman
+    actor Klien
+    participant C as PeminjamanController
+    participant LC as LaporanController
+    participant S as PeminjamanService
+    participant AR as AsetRepository
+    participant PR as PeminjamanRepository
+    participant J as JadwalPeminjaman
+    participant LD as LayananDenda
+    participant DB as PostgreSQL
 
-    P->>J: ajukan(baru)
-    activate J
-    J->>J: bentrok(baru)
-    J->>B: getAset(), getMulai(), getSelesai()
-    B-->>J: aset, mulai, selesai
-    J->>L: getAset().getKode(), getMulai(), getSelesai()
-    L-->>J: aset, mulai, selesai
-    Note over J,L: untuk setiap peminjaman lama, bandingkan aset dan rentang waktu
+    Note over Klien,DB: FR-2 dan FR-3: ajukan peminjaman
+    Klien->>C: POST /api/peminjaman
+    activate C
+    C->>S: ajukan(AjukanRequest)
+    activate S
+    S->>PR: cariPeminjam(peminjamId)
+    PR-->>S: Optional<Peminjam>
+    S->>AR: cariByKode(asetKode)
+    AR->>DB: SELECT aset
+    DB-->>AR: baris aset
+    AR-->>S: Optional<Aset>
 
-    alt bentrok = true
-        J-->>P: PeminjamanBentrokException
-        Note over J: baru tidak ditambahkan ke daftar
-    else bentrok = false
-        J->>J: tambah(baru)
-        J-->>P: selesai, status tetap DIAJUKAN
+    alt peminjam atau aset tidak ada
+        S-->>C: NoSuchElementException / AsetTidakDitemukanException
+        C-->>Klien: 404 KesalahanApi
+    else aset tidak bisa dipinjam
+        S-->>C: IllegalArgumentException
+        C-->>Klien: 400 KesalahanApi
+    else ruang melebihi batasDurasiJam
+        S-->>C: IllegalArgumentException
+        C-->>Klien: 400 KesalahanApi
+    else valid
+        S->>PR: semua()
+        PR->>DB: SELECT peminjaman JOIN peminjam
+        DB-->>PR: daftar peminjaman
+        PR-->>S: List<Peminjaman>
+        S->>J: tambah tiap peminjaman, lalu ajukan(baru)
+        activate J
+        J->>J: bentrok(baru) dan cek kuota laptop
+        alt bentrok atau kuota habis
+            J-->>S: PeminjamanBentrokException / KuotaHabisException
+            S-->>C: exception
+            C-->>Klien: 409 KesalahanApi
+        else lolos validasi
+            J-->>S: selesai
+            S->>PR: simpan(baru)
+            PR->>DB: INSERT peminjaman
+            DB-->>PR: sukses
+            PR-->>S: tersimpan
+            S-->>C: Response status DIAJUKAN
+            C-->>Klien: 201 Created
+        end
+        deactivate J
     end
-    deactivate J
+    deactivate S
+    deactivate C
+
+    Note over Klien,DB: FR-4: setujui atau tolak pengajuan
+    Klien->>C: POST /api/peminjaman/{id}/setujui
+    activate C
+    C->>S: setujui(id)
+    activate S
+    S->>PR: cariById(id)
+    PR->>DB: SELECT peminjaman
+    DB-->>PR: baris peminjaman
+    PR-->>S: Optional<Peminjaman>
+    S->>S: periksaKuotaSaatPersetujuan
+    S->>S: peminjaman.ubahStatus(DISETUJUI)
+    S->>PR: perbaruiStatus(id, DISETUJUI)
+    PR->>DB: UPDATE peminjaman
+    S-->>C: Response
+    C-->>Klien: 200 OK
+    deactivate S
+    deactivate C
+
+    Note over Klien,DB: FR-5: serah terima dan pengembalian
+    Klien->>C: POST /api/peminjaman/{id}/pinjam
+    activate C
+    C->>S: pinjam(id)
+    activate S
+    S->>PR: cariById(id)
+    PR-->>S: Peminjaman berstatus DISETUJUI
+    S->>AR: cariByKode(asetKode)
+    AR->>DB: SELECT aset
+    DB-->>AR: baris aset
+    AR-->>S: Aset
+    alt aset rusak sebelum serah terima
+        S->>S: ubahStatus(DIBATALKAN)
+        S->>PR: perbaruiStatus(id, DIBATALKAN)
+        S-->>C: IllegalArgumentException
+        C-->>Klien: 400 KesalahanApi
+    else aset tersedia dan kondisi baik
+        S->>S: ubahStatus(DIPINJAM)
+        S->>AR: perbarui(aset status DIPINJAM)
+        AR->>DB: UPDATE aset
+        S->>PR: perbaruiStatus(id, DIPINJAM)
+        PR->>DB: UPDATE peminjaman
+        S-->>C: Response
+        C-->>Klien: 200 OK
+    end
+    deactivate S
+    deactivate C
+
+    Klien->>C: POST /api/peminjaman/{id}/kembalikan
+    activate C
+    C->>S: kembalikan(id, KembalikanRequest)
+    activate S
+    S->>PR: cariById(id)
+    PR->>DB: SELECT peminjaman
+    DB-->>PR: baris peminjaman
+    PR-->>S: Peminjaman DIPINJAM
+    S->>S: hitungHariTerlambat(selesai, tanggalKembali)
+    S->>AR: cariByKode(asetKode)
+    AR-->>S: Aset
+    S->>LD: hitung(aset, hariTerlambat)
+    LD-->>S: denda
+    S->>S: catatPengembalian dan ubahStatus(DIKEMBALIKAN)
+    S->>AR: perbarui(kondisi dan status aset)
+    AR->>DB: UPDATE aset
+    S->>PR: perbaruiPengembalian(peminjaman)
+    PR->>DB: UPDATE peminjaman (status, tanggal_kembali, denda, kondisi_kembali)
+    DB-->>PR: sukses
+    S-->>C: Response
+    C-->>Klien: 200 OK
+    deactivate S
+    deactivate C
+
+    Note over Klien,DB: FR-7: laporan per periode
+    Klien->>LC: GET /api/laporan/peminjaman?dari=&sampai=
+    activate LC
+    LC->>S: laporanPeriode(dari, sampai)
+    activate S
+    S->>PR: semua()
+    PR->>DB: SELECT peminjaman
+    DB-->>PR: daftar peminjaman
+    PR-->>S: List<Peminjaman>
+    S-->>LC: LaporanPeriode (total, perStatus, perJenis, totalDenda)
+    LC-->>Klien: 200 OK
+    deactivate S
+    deactivate LC
